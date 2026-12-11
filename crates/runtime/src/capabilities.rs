@@ -94,7 +94,10 @@ impl TryFrom<Tweak> for MobileTweak {
          | Tweak::GifPaste
          | Tweak::FolderColumn
          | Tweak::PlainFolderIcons
-         | Tweak::Folders(_) => Err(UiRefusal::NotOnThisPlatform),
+         | Tweak::Folders(_)
+         | Tweak::OverlayAnywhere(_)
+         | Tweak::GoLiveKeybind
+         | Tweak::OverlayOverGames => Err(UiRefusal::NotOnThisPlatform),
       }
    }
 }
@@ -119,6 +122,12 @@ impl Tweak {
             Err(UiRefusal::Failed)
          },
          Self::SoundVolume(percent) if percent > 100 => Err(UiRefusal::Failed),
+         Self::OverlayAnywhere(_) | Self::GoLiveKeybind | Self::OverlayOverGames
+            if os != "linux" || arch != "x86_64" =>
+         {
+            Err(UiRefusal::NotOnThisPlatform)
+         },
+         Self::OverlayAnywhere(0) => Err(UiRefusal::Failed),
          _ => Ok(()),
       }
    }

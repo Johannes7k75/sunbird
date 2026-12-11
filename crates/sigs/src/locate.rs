@@ -128,6 +128,10 @@ pub mod voice_join;
 #[cfg(desktop_locators)]
 pub mod titlebar;
 #[cfg(desktop_locators)]
+pub mod go_live_keybind;
+#[cfg(desktop_locators)]
+pub mod overlay;
+#[cfg(desktop_locators)]
 pub mod tokio;
 #[cfg(desktop_locators)]
 pub mod wheel;
@@ -1235,6 +1239,81 @@ pub const LOCATORS: &[Locator] = &[
             Ok(wheel::X86_ONLY.to_owned())
          } else {
             wheel::wheel(ix).map(|found| format!("{found:x?}"))
+         }
+      },
+   },
+   #[cfg(desktop_locators)]
+   Locator {
+      name:     "go live keybind",
+      families: DESKTOP,
+      run:      |ix| {
+         if ix.image.format != phoenix_hook::image::Format::Elf {
+            Ok(go_live_keybind::LINUX_ONLY.to_owned())
+         } else if ix.isa == crate::index::Isa::Aarch64 {
+            Ok(go_live_keybind::X86_ONLY.to_owned())
+         } else {
+            let found = go_live_keybind::go_live_keybind(ix)?;
+            Ok(format!(
+               "actions {}, push {:#x}, picker flag call {:#x}, pick kind call {:#x}",
+               hookable(ix, found.actions)?,
+               found.push,
+               found.picker,
+               found.kind
+            ))
+         }
+      },
+   },
+   #[cfg(desktop_locators)]
+   Locator {
+      name:     "go live restore",
+      families: DESKTOP,
+      run:      |ix| {
+         if ix.image.format != phoenix_hook::image::Format::Elf {
+            Ok(go_live_keybind::LINUX_ONLY.to_owned())
+         } else if ix.isa == crate::index::Isa::Aarch64 {
+            Ok(go_live_keybind::X86_ONLY.to_owned())
+         } else {
+            let found = go_live_keybind::go_live_restore(ix)?;
+            let select = found
+               .select
+               .iter()
+               .map(|&at| hookable(ix, at))
+               .collect::<Result<Vec<_>, _>>()?;
+            Ok(format!(
+               "options {} (types +{:#x}, persist +{:#x}, token +{:#x}), reply call {:#x}, \
+                builder {:#x}",
+               select.join(", "),
+               found.types,
+               found.persist,
+               found.token,
+               found.reply,
+               found.owned
+            ))
+         }
+      },
+   },
+   #[cfg(desktop_locators)]
+   Locator {
+      name:     "overlay anywhere",
+      families: DESKTOP,
+      run:      |ix| {
+         if ix.image.format != phoenix_hook::image::Format::Elf {
+            Ok(overlay::LINUX_ONLY.to_owned())
+         } else if ix.isa == crate::index::Isa::Aarch64 {
+            Ok(overlay::X86_ONLY.to_owned())
+         } else {
+            let found = overlay::overlay(ix)?;
+            Ok(format!(
+               "target {:#x} called at {:x?}, report {}, mode {:#x}, resolve {:#x}, lookup slot \
+                {:#x}, focus fetch {:#x}",
+               found.target,
+               found.sites,
+               hookable(ix, found.report)?,
+               found.mode,
+               found.resolve,
+               found.lookup,
+               found.focus
+            ))
          }
       },
    },

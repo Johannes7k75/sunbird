@@ -143,6 +143,13 @@ pub enum UiRefusal {
    Failed,
 }
 
+/// What Toggle Screen Share shares without asking.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScreenSource {
+   Monitor,
+   Window,
+}
+
 /// A switch that stays on while any plugin holds it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tweak {
@@ -192,6 +199,15 @@ pub enum Tweak {
    /// Discord's own sounds play at this percentage of their volume.
    SoundVolume(u8),
    StreamCodecs(crate::codecs::Preferences),
+   /// With no game running, the in-game overlay opens over this screen
+   /// (counted from 1). Linux on KDE only.
+   OverlayAnywhere(u8),
+   /// Settings offers Toggle Screen Share among the keybind actions. Linux
+   /// only.
+   GoLiveKeybind,
+   /// The in-game overlay stays up over a game while a Discord window is
+   /// focused. Linux on KDE only.
+   OverlayOverGames,
 }
 
 /// What a [`Tweak::Folders`] does to server folders.
@@ -213,6 +229,7 @@ pub enum FolderAct {
 /// `quick-reactions-5`.
 const QUICK_REACTIONS: &str = "quick-reactions-";
 const SOUND_VOLUME: &str = "sound-volume-";
+const OVERLAY_ANYWHERE: &str = "overlay-anywhere-";
 
 /// The names wasm plugins take tweaks by, in `tweaks.take`.
 impl FromStr for Tweak {
@@ -249,12 +266,17 @@ impl FromStr for Tweak {
          "folder-close-others" => Self::Folders(FolderAct::CloseOthers),
          "folder-close-selected" => Self::Folders(FolderAct::CloseSelected),
          "folder-force-open" => Self::Folders(FolderAct::ForceOpen),
+         "go-live-keybind" => Self::GoLiveKeybind,
+         "overlay-over-games" => Self::OverlayOverGames,
          _ => {
             if let Some(options) = name.strip_prefix("stream-codecs:") {
                return options.parse().map(Self::StreamCodecs);
             }
             if let Some(percent) = name.strip_prefix(SOUND_VOLUME) {
                return percent.parse().map(Self::SoundVolume).map_err(drop);
+            }
+            if let Some(screen) = name.strip_prefix(OVERLAY_ANYWHERE) {
+               return screen.parse().map(Self::OverlayAnywhere).map_err(drop);
             }
             let count = name.strip_prefix(QUICK_REACTIONS).ok_or(())?;
             return count.parse().map(Self::QuickReactions).map_err(drop);
@@ -1469,6 +1491,20 @@ pub trait Platform: Sync {
    /// Forgets what `decorator` drew for item `id`, or for every item, and
    /// asks it again.
    fn redecorate(&self, _decorator: &WasmDecorator, _id: Option<u64>) {}
+
+   /// Asks the system which screen or window Toggle Screen Share shares, and
+   /// keeps the answer. Blocks until the picker closes, with `None` when it
+   /// was cancelled.
+   fn pick_screenshare(&self) -> Result<Option<ScreenSource>, String> {
+      Err("Toggle Screen Share keeps no pick on this platform".to_owned())
+   }
+
+   /// What Toggle Screen Share shares without asking.
+   fn screenshare_pick(&self) -> Option<ScreenSource> {
+      None
+   }
+
+   fn forget_screenshare(&self) {}
 }
 
 #[cfg(test)]

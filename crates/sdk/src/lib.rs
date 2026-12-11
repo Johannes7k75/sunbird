@@ -197,6 +197,12 @@ names! {
       /// Selecting a server in a closed folder, as switching channels does, opens that folder.
       /// Desktop.
       FolderForceOpen = "folder-force-open",
+      /// Settings' Keybinds offers Toggle Screen Share, which streams the running game or
+      /// opens the system's screen picker. Linux only.
+      GoLiveKeybind = "go-live-keybind",
+      /// The in-game overlay stays up over a game while a Discord window is focused. Linux on
+      /// KDE only.
+      OverlayOverGames = "overlay-over-games",
    }
 }
 
@@ -205,6 +211,13 @@ names! {
 #[must_use]
 pub fn quick_reactions(count: u8) -> String {
    format!("quick-reactions-{count}")
+}
+
+/// The `tweaks.take` name that opens the in-game overlay over `screen` (1 is
+/// KDE's primary screen) while no game runs, on Desktop Linux under KDE.
+#[must_use]
+pub fn overlay_anywhere(screen: u8) -> String {
+   format!("overlay-anywhere-{screen}")
 }
 
 /// The `tweaks.take` name that plays Discord's own sounds (notifications,

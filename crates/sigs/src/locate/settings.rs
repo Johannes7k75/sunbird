@@ -1029,7 +1029,7 @@ fn mana_icon(ix: &Index<'_>, name: &str) -> Found<u16> {
 }
 
 /// The pointer an x86 `call [rip + slot]` goes through.
-fn call_slot(ix: &Index<'_>, step: &Step) -> Option<usize> {
+pub(crate) fn call_slot(ix: &Index<'_>, step: &Step) -> Option<usize> {
    match step.native {
       #[cfg(desktop_locators)]
       Native::X86(iced_x86::Mnemonic::Call) => {

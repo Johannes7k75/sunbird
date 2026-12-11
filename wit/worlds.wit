@@ -20,6 +20,7 @@ world base {
    import commands;
    import regex;
    import json;
+   import screenshare;
    export lifecycle;
 }
 

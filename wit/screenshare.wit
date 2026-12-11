@@ -1,0 +1,19 @@
+package sunbird:plugin@0.1.0;
+
+/// What Discord's Toggle Screen Share keybind (the `go-live-keybind` tweak) shares. Only Linux
+/// desktop has it, where the keybind goes through the desktop portal's screen picker. Elsewhere
+/// every call fails.
+interface screenshare {
+   enum source {
+      monitor,
+      window,
+   }
+
+   /// Opens the portal's picker and keeps the screen or window chosen there, so a keybind press
+   /// shares it without asking. `none` when the picker was closed, which keeps the earlier pick.
+   pick: async func() -> result<option<source>, string>;
+   /// The kept pick, or `none` when every press asks.
+   chosen: func() -> option<source>;
+   /// Drops the kept pick, so every press asks again.
+   forget: func();
+}

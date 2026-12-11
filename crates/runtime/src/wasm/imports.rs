@@ -57,6 +57,7 @@ use crate::{
    PanelButtonSpec,
    PanelSpec,
    ProgressSpec,
+   ScreenSource,
    Setting,
    ShortcutSpec,
    Tweak,
@@ -103,6 +104,7 @@ use crate::{
             messages,
             native,
             rewrite,
+            screenshare,
             settings,
             storage,
             stores,
@@ -2053,6 +2055,38 @@ impl tweaks::Host for Guest {
    fn hide(&mut self, id: String) -> Result<Resource<Held>, ui::UiError> {
       let holding = self.hold(&settings::Hold::Hide(id))?;
       self.held(holding)
+   }
+}
+
+const fn source(source: ScreenSource) -> screenshare::Source {
+   match source {
+      ScreenSource::Monitor => screenshare::Source::Monitor,
+      ScreenSource::Window => screenshare::Source::Window,
+   }
+}
+
+impl<T: Send> screenshare::HostWithStore<T> for HasSelf<Guest> {
+   async fn pick(
+      accessor: &Accessor<T, Self>,
+   ) -> Result<Option<screenshare::Source>, String> {
+      let platform = crate::platform().ok_or("no platform yet")?;
+      // The picker waits on the user, so it runs on the plugin's I/O thread.
+      off_thread(&owner(accessor), move || platform.pick_screenshare())
+         .await
+         .ok_or("the plugin stopped")?
+         .map(|picked| picked.map(source))
+   }
+}
+
+impl screenshare::Host for Guest {
+   fn chosen(&mut self) -> Option<screenshare::Source> {
+      crate::platform()?.screenshare_pick().map(source)
+   }
+
+   fn forget(&mut self) {
+      if let Some(platform) = crate::platform() {
+         platform.forget_screenshare();
+      }
    }
 }
 

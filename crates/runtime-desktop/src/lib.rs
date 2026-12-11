@@ -79,6 +79,9 @@ mod notices;
 mod observers;
 mod onboarding;
 mod os;
+#[cfg(all(target_os = "linux", x86_desktop))] mod go_live_keybind;
+#[cfg(all(target_os = "linux", x86_desktop))] mod go_live_pick;
+#[cfg(all(target_os = "linux", x86_desktop))] mod overlay_anywhere;
 mod pending_delete;
 #[cfg(x86_desktop)]
 mod profiles;
@@ -613,6 +616,10 @@ pub fn prepare(home: &Path) -> Result<(), Error> {
    feature("codecs", || codecs::install(&image, &ix));
    #[cfg(all(target_os = "linux", x86_desktop))]
    feature("wheel", || wheel::install(&image, &ix));
+   #[cfg(all(target_os = "linux", x86_desktop))]
+   feature("overlay_anywhere", || overlay_anywhere::install(&image, &ix));
+   #[cfg(all(target_os = "linux", x86_desktop))]
+   feature("go_live_keybind", || go_live_keybind::install(&image, &ix));
    #[cfg(x86_desktop)]
    feature("message_fade", || message_fade::install(&image, &ix));
    feature("call_buttons", || call_buttons::install(&image, &ix));
@@ -1060,6 +1067,21 @@ impl Platform for Desktop {
       }
    }
 
+   #[cfg(all(target_os = "linux", x86_desktop))]
+   fn pick_screenshare(&self) -> Result<Option<phoenix_runtime::ScreenSource>, String> {
+      go_live_pick::pick()
+   }
+
+   #[cfg(all(target_os = "linux", x86_desktop))]
+   fn screenshare_pick(&self) -> Option<phoenix_runtime::ScreenSource> {
+      go_live_pick::chosen()
+   }
+
+   #[cfg(all(target_os = "linux", x86_desktop))]
+   fn forget_screenshare(&self) {
+      go_live_pick::forget();
+   }
+
    fn set_folder_icon(&self, id: u64, folder: u64, url: &str) -> Result<(), UiRefusal> {
       if folder_icons::set(id, folder, url) {
          Ok(())
@@ -1264,6 +1286,9 @@ impl Platform for Desktop {
          Tweak::StreamCodecs(options) => return phoenix_runtime::codecs::take(options),
          Tweak::SoundVolume(percent) => Hold::SoundVolume(percent),
          Tweak::NoHaptics => return Err(UiRefusal::NotOnThisPlatform),
+         Tweak::OverlayAnywhere(screen) => Hold::OverlayAnywhere(screen),
+         Tweak::GoLiveKeybind => Hold::GoLiveKeybind,
+         Tweak::OverlayOverGames => Hold::OverlayOverGames,
          Tweak::NoF1 => Hold::NoF1,
       };
       holds::take(plugin, hold)

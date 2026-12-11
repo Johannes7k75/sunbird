@@ -62,6 +62,9 @@ pub enum Hold {
    Spotify(Tweak),
    SpotifyPremium,
    WheelLineHeight,
+   OverlayAnywhere(u8),
+   OverlayOverGames,
+   GoLiveKeybind,
    NativeTitlebar,
    NoMessageFade,
    CtrlEnterSend,
@@ -100,6 +103,9 @@ impl Hold {
          Self::Spotify(_) => "Spotify",
          Self::SpotifyPremium => "Spotify profile",
          Self::WheelLineHeight => "scroll wheel",
+         Self::OverlayAnywhere(_) => "in-game overlay",
+         Self::OverlayOverGames => "in-game overlay focus",
+         Self::GoLiveKeybind => "Toggle Screen Share keybind",
          Self::NativeTitlebar => "titlebar",
          Self::NoMessageFade => "message fade",
          Self::CtrlEnterSend => "message box keys",
@@ -153,6 +159,18 @@ pub fn take(owner: &str, hold: Hold) -> Option<u64> {
       Hold::WheelLineHeight => wheel::acquire(),
       #[cfg(not(all(target_os = "linux", x86_desktop)))]
       Hold::WheelLineHeight => false,
+      #[cfg(all(target_os = "linux", x86_desktop))]
+      Hold::OverlayAnywhere(_) => crate::overlay_anywhere::ready(),
+      #[cfg(not(all(target_os = "linux", x86_desktop)))]
+      Hold::OverlayAnywhere(_) => false,
+      #[cfg(all(target_os = "linux", x86_desktop))]
+      Hold::OverlayOverGames => crate::overlay_anywhere::ready(),
+      #[cfg(not(all(target_os = "linux", x86_desktop)))]
+      Hold::OverlayOverGames => false,
+      #[cfg(all(target_os = "linux", x86_desktop))]
+      Hold::GoLiveKeybind => crate::go_live_keybind::ready(),
+      #[cfg(not(all(target_os = "linux", x86_desktop)))]
+      Hold::GoLiveKeybind => false,
       #[cfg(target_os = "linux")]
       Hold::NativeTitlebar => crate::titlebar::ready(),
       #[cfg(not(target_os = "linux"))]
@@ -258,6 +276,9 @@ fn drop_where(gone: impl Fn(&Held) -> bool) {
          | Hold::HiddenRow(_)
          | Hold::NoF1
          | Hold::SoundVolume(_)
+         | Hold::OverlayAnywhere(_)
+         | Hold::OverlayOverGames
+         | Hold::GoLiveKeybind
          | Hold::HiddenCount(_)
          | Hold::CallIdleOff(_) => {},
       }
@@ -313,4 +334,15 @@ fn apply(held: &[Held]) {
       if let Hold::HiddenRow(row) = entry.hold { Some(row) } else { None }
    }));
    phoenix_ui_desktop::take_f1(held.iter().any(|entry| entry.hold == Hold::NoF1));
+   #[cfg(all(target_os = "linux", x86_desktop))]
+   crate::go_live_keybind::enable(held.iter().any(|entry| entry.hold == Hold::GoLiveKeybind));
+   #[cfg(all(target_os = "linux", x86_desktop))]
+   crate::overlay_anywhere::over_games(
+      held.iter().any(|entry| entry.hold == Hold::OverlayOverGames),
+   );
+   // The newest hold's screen wins.
+   #[cfg(all(target_os = "linux", x86_desktop))]
+   crate::overlay_anywhere::set(held.iter().rev().find_map(|entry| {
+      if let Hold::OverlayAnywhere(screen) = entry.hold { Some(screen) } else { None }
+   }));
 }

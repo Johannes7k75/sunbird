@@ -121,6 +121,7 @@ pub use platform::{
    Platform,
    ProgressSpec,
    Rendered,
+   ScreenSource,
    SelectEntry,
    ShortcutSpec,
    SliderMark,
